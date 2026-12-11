@@ -1,1 +1,209 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartDeal India Admin</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#f3f7ff;color:#172b4d
+}
+header{
+ background:#0756c9;color:white;
+ padding:20px;font-size:22px;font-weight:bold
+}
+.container{padding:18px;max-width:1000px;margin:auto}
+.welcome{font-size:22px;font-weight:bold;margin:10px 0}
+.sub{color:#718096;margin-bottom:20px}
+.cards{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px
+}
+.card{
+ background:white;padding:20px;border-radius:14px;
+ box-shadow:0 3px 12px #dce6f5
+}
+.card p{color:#718096;margin:0 0 10px}
+.card h2{color:#0756c9;margin:0}
+.section{
+ background:white;padding:18px;margin-top:20px;
+ border-radius:14px;box-shadow:0 3px 12px #dce6f5
+}
+input{
+ width:100%;padding:13px;margin:8px 0;
+ border:1px solid #ccd8ea;border-radius:8px;
+ font-size:15px
+}
+button{
+ background:#0756c9;color:white;border:0;
+ padding:12px 17px;border-radius:8px;
+ font-size:15px;cursor:pointer
+}
+button:hover{background:#03439f}
+.nav{
+ display:flex;gap:8px;flex-wrap:wrap;margin-top:20px
+}
+.nav button{background:#e1edff;color:#0756c9}
+.nav button.active{background:#0756c9;color:white}
+.product{
+ border:1px solid #e0e8f5;padding:13px;
+ border-radius:9px;margin-top:10px
+}
+.product a{color:#0756c9}
+.delete{background:#d93636;margin-top:8px}
+footer{text-align:center;color:#718096;padding:25px}
+@media(min-width:650px){
+ .cards{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>🛍️ SmartDeal India</header>
+
+<div class="container">
+ <div class="welcome">Welcome, Admin 👋</div>
+ <div class="sub">Your SmartDeal India Dashboard</div>
+
+ <div class="cards">
+  <div class="card">
+   <p>Total Products</p>
+   <h2 id="total">0</h2>
+  </div>
+  <div class="card">
+   <p>Total Clicks</p>
+   <h2>0</h2>
+  </div>
+  <div class="card">
+   <p>Affiliate Earnings</p>
+   <h2>₹0</h2>
+  </div>
+  <div class="card">
+   <p>Status</p>
+   <h2>Active</h2>
+  </div>
+ </div>
+
+ <div class="nav">
+  <button class="active" onclick="show('dashboard',this)">Dashboard</button>
+  <button onclick="show('products',this)">Products</button>
+  <button onclick="show('add',this)">Add Product</button>
+  <button onclick="show('analytics',this)">Analytics</button>
+ </div>
+
+ <div id="dashboard" class="section">
+  <h3>🏠 Dashboard Overview</h3>
+  <p>Welcome to your SmartDeal India Admin Panel.</p>
+  <p>Manage your products and affiliate links here.</p>
+ </div>
+
+ <div id="add" class="section" style="display:none">
+  <h3>➕ Add New Product</h3>
+  <input id="name" placeholder="Product Name">
+  <input id="price" placeholder="Product Price (₹)" type="number">
+  <input id="link" placeholder="Affiliate Product URL">
+  <button onclick="addProduct()">Save Product</button>
+ </div>
+
+ <div id="products" class="section" style="display:none">
+  <h3>📦 Product List</h3>
+  <input id="search" placeholder="Search Product..." oninput="render()">
+  <div id="list"></div>
+ </div>
+
+ <div id="analytics" class="section" style="display:none">
+  <h3>📊 Analytics</h3>
+  <p>Total Products: <b id="analyticsTotal">0</b></p>
+  <p>Product clicks and affiliate earnings are not connected yet.</p>
+ </div>
+</div>
+
+<footer>© 2026 SmartDeal India | Admin Panel</footer>
+
+<script>
+let products=JSON.parse(localStorage.getItem("smartProducts")||"[]");
+
+function save(){
+ localStorage.setItem("smartProducts",JSON.stringify(products));
+ update();
+}
+
+function update(){
+ document.getElementById("total").innerText=products.length;
+ document.getElementById("analyticsTotal").innerText=products.length;
+ render();
+}
+
+function addProduct(){
+ let name=document.getElementById("name").value.trim();
+ let price=document.getElementById("price").value;
+ let link=document.getElementById("link").value.trim();
+
+ if(!name||!price||!link){
+  alert("Please fill all details");
+  return;
+ }
+ try{
+  let url=new URL(link);
+  if(!["http:","https:"].includes(url.protocol)) throw Error();
+ }catch(e){
+  alert("Enter a valid product URL");
+  return;
+ }
+
+ products.push({name,price,link});
+ save();
+ document.getElementById("name").value="";
+ document.getElementById("price").value="";
+ document.getElementById("link").value="";
+ alert("Product Added Successfully!");
+}
+
+function render(){
+ let list=document.getElementById("list");
+ let q=(document.getElementById("search").value||"").toLowerCase();
+ list.innerHTML="";
+ products.forEach((p,i)=>{
+  if(!p.name.toLowerCase().includes(q))return;
+  let div=document.createElement("div");
+  div.className="product";
+  let title=document.createElement("b");
+  title.textContent=p.name;
+  let price=document.createElement("p");
+  price.textContent="Price: ₹"+p.price;
+  let a=document.createElement("a");
+  a.href=p.link;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  a.textContent="View Product";
+  let del=document.createElement("button");
+  del.className="delete";
+  del.textContent="Delete";
+  del.onclick=()=>{
+   if(confirm("Delete this product?")){
+    products.splice(i,1);
+    save();
+   }
+  };
+  div.append(title,price,a,document.createElement("br"),del);
+  list.appendChild(div);
+ });
+}
+
+function show(id,btn){
+ ["dashboard","products","add","analytics"].forEach(x=>{
+  document.getElementById(x).style.display="none";
+ });
+ document.getElementById(id).style.display="block";
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+}
+
+update();
+</script>
+</body>
+</html>
